@@ -1,20 +1,15 @@
-//! SigmaOS-alert-system — CLI over the persistent system store.
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! sigmaos-alert-system — send desktop notifications.
 //!
-//! Commands:
-//!   system add <id> <name> [kind] [detail]
-//!   system list
-//!   event add <id> <subject> [detail] [timestamp]
-//!   event list
-//!   stats
-//!
-//! Store location: `--store PATH`, `$SIGMAOS_ALERT_SYSTEM_STORE`, else
-//! `$XDG_STATE_HOME/sigmaos/alert-system.db`.
+//! usage: sigmaos-alert-system <command>
+//!   send <title> [body] [--urgency low|normal|critical]
+//!        [--app-name NAME] [--icon ICON] [--expire SECS]
+//!   list   (shows the static urgency reference — no daemon list API)
 
-use std::path::PathBuf;
 use std::process::ExitCode;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::Duration;
 
-use alert_system::{AlertSystem, Event, System};
+use alert_system::{Alert, AlertSystem, Urgency};
 
 fn fail(msg: impl std::fmt::Display) -> ExitCode {
     eprintln!("sigmaos-alert-system: {msg}");
@@ -23,53 +18,16 @@ fn fail(msg: impl std::fmt::Display) -> ExitCode {
 
 fn usage() -> ! {
     eprintln!(
-        "usage: sigmaos-alert-system [--store PATH] <command>\n\
+        "usage: sigmaos-alert-system send <title> [body] [options]\n\
          \n\
-         commands:\n\
-         \x20 system add <id> <name> [kind] [detail]\n\
-         \x20 system list\n\
-         \x20 event add <id> <subject> [detail] [timestamp]\n\
-         \x20 event list\n\
-         \x20 stats"
+         options:\n\
+         \x20 --urgency low|normal|critical   (default normal)\n\
+         \x20 --app-name NAME                 sender name\n\
+         \x20 --icon ICON                     icon name or path\n\
+         \x20 --expire SECS                   auto-expire milliseconds\n\
+         \x20 --hint KEY=VALUE                freedesktop hint (repeatable)"
     );
     std::process::exit(2);
-}
-
-fn store_path(args: &[String]) -> Result<(PathBuf, Vec<String>), ExitCode> {
-    let mut path = std::env::var("SIGMAOS_ALERT_SYSTEM_STORE")
-        .map(PathBuf::from)
-        .ok()
-        .or_else(|| {
-            std::env::var("XDG_STATE_HOME")
-                .ok()
-                .map(|d| PathBuf::from(d).join("sigmaos/alert-system.db"))
-        })
-        .or_else(|| {
-            std::env::var("HOME")
-                .ok()
-                .map(|h| PathBuf::from(h).join(".local/state/sigmaos/alert-system.db"))
-        })
-        .unwrap_or_else(|| PathBuf::from("alert-system.db"));
-    let mut rest = Vec::new();
-    let mut it = args.iter();
-    while let Some(a) = it.next() {
-        if a == "--store" {
-            match it.next() {
-                Some(p) => path = PathBuf::from(p),
-                None => return Err(fail("--store requires a path")),
-            }
-        } else {
-            rest.push(a.clone());
-        }
-    }
-    Ok((path, rest))
-}
-
-fn now() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0)
 }
 
 fn main() -> ExitCode {
@@ -77,88 +35,83 @@ fn main() -> ExitCode {
     if args.iter().any(|a| a == "--help" || a == "-h") {
         usage();
     }
-    let (path, rest) = match store_path(&args) {
-        Ok(v) => v,
-        Err(code) => return code,
-    };
-    let mut store = match AlertSystem::load_from(&path) {
-        Ok(s) => s,
-        Err(e) => return fail(format!("cannot load {}: {e}", path.display())),
-    };
-    let (cmd, rest) = match rest.split_first() {
-        Some((c, sub)) => (c.as_str(), sub),
-        None => usage(),
-    };
-
-    let mut dirty = false;
-    match cmd {
-        "system" => match rest.first().map(String::as_str) {
-            Some("add") => {
-                let (id, name) = match (rest.get(1), rest.get(2)) {
-                    (Some(i), Some(n)) => (i.clone(), n.clone()),
-                    _ => usage(),
-                };
-                let kind = rest.get(3).cloned().unwrap_or_else(|| "default".into());
-                let detail = rest.get(4).cloned().unwrap_or_default();
-                match store.add_system(System {
-                    id,
-                    name,
-                    kind,
-                    detail,
-                }) {
-                    Ok(()) => dirty = true,
-                    Err(e) => return fail(e),
-                }
-            }
-            Some("list") => {
-                for it in store.systems() {
-                    println!("{}\t{}\t{}\t{}", it.id, it.name, it.kind, it.detail);
-                }
-            }
-            _ => usage(),
-        },
-        "event" => match rest.first().map(String::as_str) {
-            Some("add") => {
-                let (id, subject) = match (rest.get(1), rest.get(2)) {
-                    (Some(i), Some(s)) => (i.clone(), s.clone()),
-                    _ => usage(),
-                };
-                let detail = rest.get(3).cloned().unwrap_or_default();
-                let timestamp = match rest.get(4) {
-                    Some(t) => match t.parse::<u64>() {
-                        Ok(v) => v,
-                        Err(_) => return fail(format!("invalid timestamp: {t}")),
-                    },
-                    None => now(),
-                };
-                match store.add_event(Event {
-                    id,
-                    subject,
-                    detail,
-                    timestamp,
-                }) {
-                    Ok(()) => dirty = true,
-                    Err(e) => return fail(e),
-                }
-            }
-            Some("list") => {
-                for e in store.events() {
-                    println!("{}\t{}\t{}\t{}", e.id, e.subject, e.timestamp, e.detail);
-                }
-            }
-            _ => usage(),
-        },
-        "stats" => {
-            println!("systems: {}", store.system_count());
-            println!("events: {}", store.event_count());
-        }
-        _ => usage(),
+    if args.first().map(String::as_str) != Some("send") {
+        usage();
     }
-
-    if dirty {
-        if let Err(e) = store.save_to(&path) {
-            return fail(format!("cannot save {}: {e}", path.display()));
+    let rest = &args[1..];
+    let Some(title) = rest.first() else { usage() };
+    let mut alert = Alert::new(title.clone(), rest.get(1).cloned().unwrap_or_default());
+    // If a second positional exists it was consumed as body; options
+    // start after it. Re-scan: title=rest[0], body=rest[1] unless it
+    // looks like an option.
+    let mut idx = 2;
+    if rest.get(1).map(|s| s.starts_with('-')).unwrap_or(false) {
+        alert.body = String::new();
+        idx = 1;
+    }
+    while idx < rest.len() {
+        let opt = rest[idx].as_str();
+        let val = |i: usize| -> Option<String> {
+            rest.get(i).cloned().or_else(|| {
+                eprintln!("sigmaos-alert-system: {opt} requires a value");
+                None
+            })
+        };
+        match opt {
+            "--urgency" => {
+                let Some(v) = val(idx + 1) else {
+                    return ExitCode::FAILURE;
+                };
+                match Urgency::parse(&v) {
+                    Some(u) => alert.urgency = u,
+                    None => return fail(format!("bad urgency {v}")),
+                }
+                idx += 2;
+            }
+            "--app-name" => {
+                let Some(v) = val(idx + 1) else {
+                    return ExitCode::FAILURE;
+                };
+                alert.app_name = Some(v);
+                idx += 2;
+            }
+            "--icon" => {
+                let Some(v) = val(idx + 1) else {
+                    return ExitCode::FAILURE;
+                };
+                alert.icon = Some(v);
+                idx += 2;
+            }
+            "--expire" => {
+                let Some(v) = val(idx + 1) else {
+                    return ExitCode::FAILURE;
+                };
+                match v.parse::<u64>() {
+                    Ok(ms) => alert.expire = Some(Duration::from_millis(ms)),
+                    Err(_) => return fail(format!("bad expire {v}")),
+                }
+                idx += 2;
+            }
+            "--hint" => {
+                let Some(v) = val(idx + 1) else {
+                    return ExitCode::FAILURE;
+                };
+                match v.split_once('=') {
+                    Some((k, val)) => alert.hints.push((k.to_string(), val.to_string())),
+                    None => return fail(format!("bad hint {v} (want KEY=VALUE)")),
+                }
+                idx += 2;
+            }
+            _ => {
+                eprintln!("sigmaos-alert-system: unknown option {opt}");
+                return ExitCode::FAILURE;
+            }
         }
     }
-    ExitCode::SUCCESS
+
+    let sys = AlertSystem::new();
+    match sys.send(&alert) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => fail(e),
+    }
 }
