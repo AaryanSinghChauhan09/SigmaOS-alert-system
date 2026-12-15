@@ -17,24 +17,29 @@ fn fail(msg: impl std::fmt::Display) -> ExitCode {
     ExitCode::FAILURE
 }
 
-fn usage() -> ! {
-    eprintln!(
-        "usage: sigmaos-alert-system send <title> [body] [options]\n\
+const USAGE: &str = "usage: sigmaos-alert-system send <title> [body] [options]\n\
          \n\
          options:\n\
          \x20 --urgency low|normal|critical   (default normal)\n\
          \x20 --app-name NAME                 sender name\n\
          \x20 --icon ICON                     icon name or path\n\
          \x20 --expire SECS                   auto-expire milliseconds\n\
-         \x20 --hint KEY=VALUE                freedesktop hint (repeatable)"
-    );
+         \x20 --hint KEY=VALUE                freedesktop hint (repeatable)";
+
+fn usage() -> ! {
+    eprintln!("{USAGE}");
     std::process::exit(2);
+}
+
+fn help() -> ! {
+    println!("{USAGE}");
+    std::process::exit(0);
 }
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.iter().any(|a| a == "--help" || a == "-h") {
-        usage();
+        help();
     }
     if args.first().map(String::as_str) != Some("send") {
         usage();
