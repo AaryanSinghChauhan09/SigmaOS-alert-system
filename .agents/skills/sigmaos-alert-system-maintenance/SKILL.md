@@ -1,6 +1,6 @@
 ---
 name: sigmaos-alert-system-maintenance
-description: Maintain SigmaOS-alert-system (system): Alert system component for SigmaOS
+description: "Maintain SigmaOS-alert-system (system): Alert system component for SigmaOS"
 ---
 
 # SigmaOS-alert-system Maintenance & Parity Skill
