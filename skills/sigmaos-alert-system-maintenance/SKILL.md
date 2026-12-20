@@ -19,7 +19,7 @@ Use this skill whenever modifying `SigmaOS-alert-system` code, tests, manifests,
 | **Category** | Utilities |
 | **Language** | rust |
 | **License** | GPL-3.0-or-later |
-| | **Tier** | Not recorded | |
+| **Tier** | Not recorded |
 | **Provides** | "component" |
 | **Depends on** | "SigmaOS-system" |
 
@@ -44,9 +44,11 @@ Use this skill whenever modifying `SigmaOS-alert-system` code, tests, manifests,
 
 ### 3.2 Component-Specific Rules
 
-### Component-Specific Rules
-<Add domain-specific rules for this component's area of operation.>
-
+### System Services Rules
+- **Init Agnostic:** Support swappable init backends (systemd, OpenRC, runit, s6) via COMPONENT.toml contracts.
+- **Service Isolation:** Each service runs in its own process group with least-privilege defaults.
+- **Dependency Ordering:** Declare service start/stop ordering explicitly; no implicit coupling.
+- **Health Checks:** Every service exposes a status/health endpoint for the supervisor.
 
 ### 3.3 Build & Test Commands
 
