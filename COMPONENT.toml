@@ -3,7 +3,7 @@ name = "SigmaOS-alert-system"
 tier = 2
 stability = "beta"
 language = "rust"
-description = "Alert system component for SigmaOS"
+description = "desktop notifications via `notify-send`"
 upstream = []
 
 [contract]
