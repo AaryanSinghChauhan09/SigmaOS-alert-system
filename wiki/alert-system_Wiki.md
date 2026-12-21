@@ -6,7 +6,7 @@ desktop notifications via `notify-send`
 
 SigmaOS-alert-system is a SigmaOS component. **Language:** rust · **Tier:** 2 · **Stability:** beta
 
-**Provides:** `component`
+**Provides:** `sigmaos-alert-system`
 
 **Depends on:** `SigmaOS-system`
 
