@@ -1,6 +1,6 @@
 # SigmaOS-alert-system Component Wiki
 
-Alert system component for SigmaOS
+desktop notifications via `notify-send`
 
 ## Overview
 
