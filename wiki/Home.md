@@ -4,7 +4,7 @@ Alert system component for SigmaOS
 
 ## Overview
 
-`SigmaOS-alert-system` is a SigmaOS component repository. It follows the fleet-wide
+`SigmaOS-alert-system` — desktop notifications via `notify-send`. It follows the fleet-wide
 engineering principles: single responsibility, fail-fast errors, secure
 defaults, AAA-tested code, and SigmaOS identity only.
 
