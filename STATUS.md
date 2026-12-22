@@ -4,7 +4,7 @@
 
 ## 1. Current Working Status
 
-- **Description:** Alert system component for SigmaOS
+- **Description:** desktop notifications via `notify-send`
 - **Working State:** **Implemented & Tested**
 - **Component Metadata:** Name `SigmaOS-alert-system` · Version `0.1.0` · Kind `system_core` · Category `System Services`
 - **Declared Maturity:** `Implemented` | **Active Registry (`COMPONENTS-ACTIVE.toml`):** No

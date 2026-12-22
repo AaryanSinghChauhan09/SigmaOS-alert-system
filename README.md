@@ -1,6 +1,6 @@
 # SigmaOS-alert-system
 
-- **Description:** Alert system component for SigmaOS
+- **Description:** desktop notifications via `notify-send`
 - **Language:** rust · **Maturity:** Implemented
 - **Implementation:** Rust crate — 2 source file(s), ~380 non-empty LOC
 - **Tests:** `tests/` present
