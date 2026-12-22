@@ -3,7 +3,7 @@ name = "SigmaOS-alert-system"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
-description = "SigmaOS alert-system component"
+description = "desktop notifications via `notify-send`"
 
 [lib]
 name = "alert_system"
