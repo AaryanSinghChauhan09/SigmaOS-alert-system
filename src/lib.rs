@@ -176,6 +176,11 @@ impl Default for AlertSystem {
 mod tests {
     use super::*;
 
+    use std::sync::Mutex;
+
+    // Tests mutate process env vars; serialize them.
+    static ENV_LOCK: Mutex<()> = Mutex::new(());
+
     #[test]
     fn test_urgency_parse() {
         assert_eq!(Urgency::parse("low"), Some(Urgency::Low));
@@ -237,6 +242,7 @@ mod tests {
 
     #[test]
     fn test_send_via_stub() {
+        let _g = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         // Point at /bin/true — send succeeds without a real daemon.
         std::env::set_var("SIGMAOS_NOTIFY_SEND", "/bin/true");
         let s = AlertSystem::new();
@@ -246,6 +252,7 @@ mod tests {
 
     #[test]
     fn test_send_failure_surfaces() {
+        let _g = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         std::env::set_var("SIGMAOS_NOTIFY_SEND", "/bin/false");
         let s = AlertSystem::new();
         assert!(matches!(
